@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import mobileWallet from '../assets/moble.png'
 import mobileActivity from '../assets/mobile3.png'
 import mobileTwo from '../assets/mobile2.png'
@@ -74,13 +75,18 @@ export default function Home() {
           <p className="text-gray-500 text-base md:text-xl font-medium mb-6 md:mb-8 max-w-lg text-left leading-relaxed">
             Experience a new affordable and efficient way to send and receive digital payments worldwide.
           </p>
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              onClick={scrollToBottom}
-              className="px-8 py-4 bg-[#2b2b2b] text-white rounded-full text-base md:text-lg font-bold hover:bg-black transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
-            >
-              Get Zero today
-            </button>
+          <div className="flex flex-col items-start gap-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                onClick={scrollToBottom}
+                className="px-8 py-4 bg-[#2b2b2b] text-white rounded-full text-base md:text-lg font-bold hover:bg-black transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
+              >
+                Get Zero today
+              </button>
+            </div>
+            <p className="text-xs text-gray-400 ml-2">
+              By continuing, you agree to our <Link to="/terms" className="underline hover:text-black transition-colors">Terms</Link> and <Link to="/privacy" className="underline hover:text-black transition-colors">Privacy Policy</Link>.
+            </p>
           </div>
         </div>
       </section>

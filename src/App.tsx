@@ -3,6 +3,8 @@ import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import Home from './pages/Home'
 import Business from './pages/Business'
+import Terms from './pages/Terms'
+import Privacy from './pages/Privacy'
 
 import './App.css'
 
@@ -14,6 +16,8 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/business" element={<Business />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route
           path="/about"
           element={

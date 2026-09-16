@@ -302,9 +302,9 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
             <div>
               <h4 className={`font-bold mb-4 transition-colors duration-1000 ${isDarkTheme ? 'text-white' : 'text-gray-900'}`}>Company</h4>
               <ul className="space-y-3 text-gray-500">
-                <li><a href="#" className={`transition-colors duration-1000 ${isDarkTheme ? 'hover:text-white' : 'hover:text-black'}`}>About</a></li>
-                <li><a href="#" className={`transition-colors duration-1000 ${isDarkTheme ? 'hover:text-white' : 'hover:text-black'}`}>Blog</a></li>
-                <li><a href="#" className={`transition-colors duration-1000 ${isDarkTheme ? 'hover:text-white' : 'hover:text-black'}`}>Contact</a></li>
+                <li><Link to="/about" className={`transition-colors duration-1000 ${isDarkTheme ? 'hover:text-white' : 'hover:text-black'}`}>About</Link></li>
+                <li><Link to="/terms" className={`transition-colors duration-1000 ${isDarkTheme ? 'hover:text-white' : 'hover:text-black'}`}>Terms & Conditions</Link></li>
+                <li><Link to="/privacy" className={`transition-colors duration-1000 ${isDarkTheme ? 'hover:text-white' : 'hover:text-black'}`}>Privacy Policy</Link></li>
               </ul>
             </div>
           </div>
