@@ -10,9 +10,10 @@ import './App.css'
 
 function App() {
   const [isDarkTheme, setIsDarkTheme] = useState(false)
+  const [isBusiness] = useState(false)
 
   return (
-    <Layout isDarkTheme={isDarkTheme} setIsDarkTheme={setIsDarkTheme}>
+    <Layout isDarkTheme={isDarkTheme} setIsDarkTheme={setIsDarkTheme} isBusiness={isBusiness}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/business" element={<Business />} />

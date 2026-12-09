@@ -5,10 +5,11 @@ import twitterIcon from '../assets/twitter-x.svg'
 import telegramIcon from '../assets/telegram.svg'
 import discordIcon from '../assets/discord.svg'
 
-export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
+export default function Layout({ children, isDarkTheme, setIsDarkTheme, isBusiness }: {
   children: React.ReactNode
   isDarkTheme: boolean
   setIsDarkTheme: (v: boolean) => void
+  isBusiness: boolean
 }) {
   const [isWaitlistOpen, setIsWaitlistOpen] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -23,13 +24,7 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
   const [dlError, setDlError] = useState('')
 
   const DOWNLOAD_URL = 'https://expo.dev/accounts/blockchainjoshs-organization/projects/zero-mobile/builds/1bde9a5e-9131-4999-b724-21553ac59cbb'
-
-  const openDownload = () => {
-    setDlEmail('')
-    setDlStatus('idle')
-    setDlError('')
-    setIsDownloadOpen(true)
-  }
+  const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://api.zeromobile.site'
 
   const verifyDownload = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -48,11 +43,6 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
   const jotformRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
 
-  const VITE_BACKEND_URL = (
-    (import.meta.env as any).VITE_BACKEND_URL ||
-    'http://localhost:3001'
-  ).replace(/\/$/, '')
-
   const openWaitlist = () => {
     setWlName('')
     setWlEmail('')
@@ -67,15 +57,16 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
     setWlStatus('sending')
     setWlError('')
     try {
-      const res = await fetch(`${VITE_BACKEND_URL}/api/zerospend/waitlist`, {
+      const res = await fetch(`${VITE_BACKEND_URL}/api/zerospend/waitlist/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: wlEmail.trim(), name: wlName.trim() }),
+        body: JSON.stringify({ name: wlName.trim(), email: wlEmail.trim() }),
       })
       const json = await res.json().catch(() => ({}))
-      if (!res.ok || json.success === false) throw new Error(json.error || 'Signup failed. Please try again.')
-      setWlDuplicate(!!json.alreadyJoined)
+      if (!res.ok || json.success === false) throw new Error(json.error || 'Could not join waitlist. Please try again.')
       setWlStatus('done')
+      setWlEmail(wlEmail.trim())
+      setWlDuplicate(json.duplicate === true)
     } catch (err: any) {
       setWlError(err?.message || 'Could not reach the server. Please try again.')
       setWlStatus('error')
@@ -95,12 +86,10 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
   }, [setIsDarkTheme])
 
   const isActive = (path: string) => location.pathname === path
-  const isBusiness = location.pathname === '/business'
 
   return (
     <div className={`min-h-screen relative font-sans transition-colors duration-1000 ease-in-out ${isDarkTheme ? 'bg-black text-white' : 'bg-white text-gray-900'} selection:bg-gray-800 selection:text-white overflow-hidden`}>
-      {/* Navbar — floating pill on Business, standard bar everywhere else */}
-      {!isBusiness && (
+      {/* Navbar */}
       <nav className={`sticky top-0 z-50 backdrop-blur-xl w-full border-b transition-colors duration-1000 ${isDarkTheme ? 'bg-black/80 border-gray-800' : 'bg-white/80 border-gray-100'}`}>
         <div className="flex items-center px-6 md:px-12 py-4 md:py-5 w-full">
           <div className="flex items-center flex-1">
@@ -126,15 +115,16 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
           </div>
 
           <div className="flex items-center justify-end flex-1 gap-3">
-            <button
-              onClick={openDownload}
-              className="hidden md:flex items-center gap-2 px-5 py-2.5 bg-[#2b2b2b] text-white rounded-full text-sm font-semibold hover:bg-black transition-all shadow-[0_4px_14px_0_rgba(0,0,0,0.1)]"
+            <a
+              href="https://wallet.zeromobile.site/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden md:flex items-center gap-2 px-5 py-2.5 bg-[#004d48] text-white rounded-full text-sm font-semibold hover:bg-[#00665f] transition-all"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-              Download
-            </button>
+              Get onboarded
+            </a>
             <button
-              onClick={openWaitlist}
+              onClick={() => setIsWaitlistOpen(true)}
               className={`hidden md:block px-6 py-2.5 rounded-full text-sm font-semibold transition-all border ${isDarkTheme ? 'border-gray-700 text-gray-300 hover:text-white hover:border-gray-500' : 'border-gray-200 text-gray-600 hover:text-black hover:border-gray-400'}`}
             >
               Join waitlist
@@ -160,15 +150,17 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
             <Link to="/business" className={`text-left text-lg font-semibold py-2 transition-colors ${isDarkTheme ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-black'}`} onClick={() => setIsMenuOpen(false)}>Business</Link>
             <Link to="/about" className={`text-left text-lg font-semibold py-2 transition-colors ${isDarkTheme ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-black'}`} onClick={() => setIsMenuOpen(false)}>About us</Link>
             <div className="pt-2 flex flex-col gap-3">
-              <button
-                onClick={() => { openDownload(); setIsMenuOpen(false) }}
-                className="w-full py-3.5 bg-[#2b2b2b] text-white rounded-2xl text-base font-bold hover:bg-black transition-all flex items-center justify-center gap-2"
+              <a
+                href="https://wallet.zeromobile.site/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsMenuOpen(false)}
+                className="w-full py-3.5 bg-[#004d48] text-white rounded-2xl text-base font-bold hover:bg-[#00665f] transition-all flex items-center justify-center"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                Download App
-              </button>
+                Get onboarded
+              </a>
               <button
-                onClick={() => { openWaitlist(); setIsMenuOpen(false) }}
+                onClick={() => { setIsWaitlistOpen(true); setIsMenuOpen(false) }}
                 className={`w-full py-3.5 rounded-2xl text-base font-bold transition-all border ${isDarkTheme ? 'border-gray-700 text-gray-300' : 'border-gray-200 text-gray-700'}`}
               >
                 Join waitlist
@@ -177,88 +169,87 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
           </div>
         )}
       </nav>
-      )}
 
       {isBusiness && (
-      <nav className="fixed top-4 inset-x-4 z-50 md:inset-x-8">
-        <div className="max-w-5xl mx-auto flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-xl border border-gray-200 shadow-lg px-4 md:px-5 py-2.5">
-          <Link to="/" className="flex items-center">
-            <img src={appLogo} alt="Zero Logo" className="h-8 rounded-lg object-contain" />
-          </Link>
-          <div className="hidden md:flex items-center gap-1 mx-auto">
-            <Link
-              to="/"
-              className={`px-4 py-2 text-sm font-semibold transition-colors rounded-full ${isActive('/') ? 'bg-gray-100 text-black' : 'text-gray-500 hover:text-black'}`}
-            >Personal</Link>
-            <Link
-              to="/business"
-              className={`px-4 py-2 text-sm font-semibold transition-colors rounded-full ${isActive('/business') ? 'bg-gray-100 text-black' : 'text-gray-500 hover:text-black'}`}
-            >Business</Link>
-            <Link
-              to="/about"
-              className={`px-4 py-2 text-sm font-semibold transition-colors rounded-full ${isActive('/about') ? 'bg-gray-100 text-black' : 'text-gray-500 hover:text-black'}`}
-            >About us</Link>
-          </div>
-          <div className="flex items-center gap-2 ml-auto">
-            <a
-              href="https://business.zeromobile.site/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex px-5 py-2.5 bg-gray-900 text-white rounded-full text-sm font-bold hover:bg-black transition-all"
-            >
-              Launch App
-            </a>
-            <button
-              onClick={openWaitlist}
-              className="hidden md:block px-5 py-2.5 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:text-black hover:border-gray-400 transition-all"
-            >
-              Join waitlist
-            </button>
-            <button
-              onClick={() => setIsMenuOpen(m => !m)}
-              className="md:hidden p-2 rounded-lg text-gray-900"
-              aria-label="Toggle menu"
-            >
-              {isMenuOpen ? (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
-              ) : (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {isMenuOpen && (
-          <div className="md:hidden mt-2 mx-auto max-w-5xl rounded-3xl border border-gray-200 bg-white shadow-xl px-6 py-6 flex flex-col gap-2">
-            <Link to="/" className="text-left text-lg font-semibold py-2 text-gray-700" onClick={() => setIsMenuOpen(false)}>Personal</Link>
-            <Link to="/business" className="text-left text-lg font-semibold py-2 text-gray-700" onClick={() => setIsMenuOpen(false)}>Business</Link>
-            <Link to="/about" className="text-left text-lg font-semibold py-2 text-gray-700" onClick={() => setIsMenuOpen(false)}>About us</Link>
-            <div className="pt-2 flex flex-col gap-3">
+        <nav className="fixed top-4 inset-x-4 z-50 md:inset-x-8">
+          <div className="max-w-5xl mx-auto flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-xl border border-gray-200 shadow-lg px-4 md:px-5 py-2.5">
+            <Link to="/" className="flex items-center">
+              <img src={appLogo} alt="Zero Logo" className="h-8 rounded-lg object-contain" />
+            </Link>
+            <div className="hidden md:flex items-center gap-1 mx-auto">
+              <Link
+                to="/"
+                className={`px-4 py-2 text-sm font-semibold transition-colors rounded-full ${isActive('/') ? 'bg-gray-100 text-black' : 'text-gray-500 hover:text-black'}`}
+              >Personal</Link>
+              <Link
+                to="/business"
+                className={`px-4 py-2 text-sm font-semibold transition-colors rounded-full ${isActive('/business') ? 'bg-gray-100 text-black' : 'text-gray-500 hover:text-black'}`}
+              >Business</Link>
+              <Link
+                to="/about"
+                className={`px-4 py-2 text-sm font-semibold transition-colors rounded-full ${isActive('/about') ? 'bg-gray-100 text-black' : 'text-gray-500 hover:text-black'}`}
+              >About us</Link>
+            </div>
+            <div className="flex items-center gap-2 ml-auto">
               <a
                 href="https://business.zeromobile.site/"
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setIsMenuOpen(false)}
-                className="w-full py-3.5 bg-gray-900 text-white rounded-2xl text-base font-bold text-center"
+                className="hidden sm:inline-flex px-5 py-2.5 bg-gray-900 text-white rounded-full text-sm font-bold hover:bg-black transition-all"
               >
                 Launch App
               </a>
               <button
-                onClick={() => { openWaitlist(); setIsMenuOpen(false) }}
-                className="w-full py-3.5 rounded-2xl text-base font-bold border border-gray-200 text-gray-700"
+                onClick={openWaitlist}
+                className="hidden md:block px-5 py-2.5 rounded-full text-sm font-semibold border border-gray-200 text-gray-600 hover:text-black hover:border-gray-400 transition-all"
               >
                 Join waitlist
               </button>
+              <button
+                onClick={() => setIsMenuOpen(m => !m)}
+                className="md:hidden p-2 rounded-lg text-gray-900"
+                aria-label="Toggle menu"
+              >
+                {isMenuOpen ? (
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                ) : (
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                )}
+              </button>
             </div>
           </div>
-        )}
-      </nav>
+
+          {isMenuOpen && (
+            <div className="md:hidden mt-2 mx-auto max-w-5xl rounded-3xl border border-gray-200 bg-white shadow-xl px-6 py-6 flex flex-col gap-2">
+              <Link to="/" className="text-left text-lg font-semibold py-2 text-gray-700" onClick={() => setIsMenuOpen(false)}>Personal</Link>
+              <Link to="/business" className="text-left text-lg font-semibold py-2 text-gray-700" onClick={() => setIsMenuOpen(false)}>Business</Link>
+              <Link to="/about" className="text-left text-lg font-semibold py-2 text-gray-700" onClick={() => setIsMenuOpen(false)}>About us</Link>
+              <div className="pt-2 flex flex-col gap-3">
+                <a
+                  href="https://business.zeromobile.site/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="w-full py-3.5 bg-gray-900 text-white rounded-2xl text-base font-bold text-center"
+                >
+                  Launch App
+                </a>
+                <button
+                  onClick={() => { openWaitlist(); setIsMenuOpen(false) }}
+                  className="w-full py-3.5 rounded-2xl text-base font-bold border border-gray-200 text-gray-700"
+                >
+                  Join waitlist
+                </button>
+              </div>
+            </div>
+          )}
+        </nav>
       )}
 
       {children}
 
       {/* Footer */}
-      <footer className={`py-12 md:py-20 px-6 border-t mt-20 transition-colors duration-1000 ${isDarkTheme ? 'bg-black border-gray-800' : 'bg-white border-gray-100'}`}>
+      <footer className={`py-12 md:py-20 px-6 border-t mt-20 transition-colors duration-1000 ${isDarkTheme ? 'bg-black border-gray-800' : 'bg-[#fef9e7] border-gray-100'}`}>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-12">
           <div className="max-w-xs">
             <div className="flex items-center mb-6">
@@ -310,9 +301,12 @@ export default function Layout({ children, isDarkTheme, setIsDarkTheme }: {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto mt-20 pt-8 flex flex-col md:flex-row items-end justify-between overflow-hidden">
-          <p className="text-gray-400 text-xs mb-4 md:mb-0">© 2026 Zero Inc.</p>
-          <div className={`text-[15vw] md:text-[18vw] font-black leading-none tracking-tighter select-none -mb-[5vw] transition-colors duration-1000 ${isDarkTheme ? 'text-white' : 'text-black'}`}>
+        <div className="mx-auto w-full mt-16 pt-8 overflow-hidden">
+          <p className="text-gray-400 text-xs text-center mb-6 md:mb-8">© 2026 Zero Inc.</p>
+          <div
+            className={`text-center font-black text-[30vw] md:text-[32vw] leading-[0.82] tracking-[-0.04em] select-none -mb-[4vw] transition-colors duration-1000 ${isDarkTheme ? 'text-[#12b39a]' : 'text-[#004d48]'
+              }`}
+          >
             Zero
           </div>
         </div>
